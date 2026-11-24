@@ -20,7 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
 
   const pathname = usePathname()
-  const isPublicScreen = pathname.startsWith('/live')
+  const isPublicScreen = pathname.startsWith('/live') || pathname.startsWith('/vote')
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['me'],

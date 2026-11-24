@@ -11,7 +11,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'sw
 const khmer = Kantumruy_Pro({ subsets: ['khmer', 'latin'], variable: '--font-khmer', display: 'swap' })
 
 export const metadata: Metadata = {
-  title: 'Evaluation System',
+  title: 'Pihn Tuh - ពិន្ទុ',
   description: 'Manage events, judges, scoring and live results.',
 }
 

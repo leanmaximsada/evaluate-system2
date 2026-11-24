@@ -45,5 +45,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('public-results', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
         RateLimiter::for('judge', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+                // Generous on purpose: a whole venue or campus shares one public IP address.
+        RateLimiter::for('vote-info', fn (Request $request) => Limit::perMinute(300)->by($request->ip()));
+        RateLimiter::for('vote-cast', fn (Request $request) => Limit::perMinute(300)->by($request->ip()));
+        RateLimiter::for('vote-email-code', fn (Request $request) => [
+            Limit::perMinute(1)->by('vote-mail:'.strtolower((string) $request->input('email')).'|'.$request->route('eventCode')),
+            Limit::perHour(300)->by($request->ip()),
+        ]);
     }
 }

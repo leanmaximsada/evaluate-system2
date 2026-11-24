@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\V1\SponsorController;
 use App\Http\Controllers\Api\V1\EventDisplayController;
 use App\Http\Controllers\Api\V1\RevealController;
 use App\Http\Controllers\Api\V1\RubricController;
+use App\Http\Controllers\Api\V1\VotingController;
+use App\Http\Controllers\Api\V1\PublicVoteController;
 
 Route::prefix('v1')->group(function () {
     Route::get('health', function () {
@@ -32,6 +34,13 @@ Route::prefix('v1')->group(function () {
     Route::get('public/events/{eventCode}/results', [PublicResultController::class, 'show'])
         ->where('eventCode', '[A-Za-z0-9_-]{2,50}')
         ->middleware('throttle:public-results');
+
+    Route::get('public/events/{eventCode}/vote', [PublicVoteController::class, 'show'])
+        ->where('eventCode', '[A-Za-z0-9_-]{2,50}')->middleware('throttle:vote-info');
+    Route::post('public/events/{eventCode}/vote/email-code', [PublicVoteController::class, 'requestEmailCode'])
+        ->where('eventCode', '[A-Za-z0-9_-]{2,50}')->middleware('throttle:vote-email-code');
+    Route::post('public/events/{eventCode}/vote', [PublicVoteController::class, 'cast'])
+        ->where('eventCode', '[A-Za-z0-9_-]{2,50}')->middleware('throttle:vote-cast');
 
     Route::prefix('auth')->group(function () {
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -58,6 +67,7 @@ Route::prefix('v1')->group(function () {
             Route::get('events/{event}/results/preview', [EventDisplayController::class, 'preview']);
             Route::get('events/{event}/results', [ResultController::class, 'index']);
             Route::get('events/{event}/results/publications', [ResultController::class, 'publications']);
+            Route::get('events/{event}/voting/tally', [VotingController::class, 'tally']);
         });
         Route::get('events/{event}/results/export', [ResultController::class, 'export'])->middleware('can:results.export');
         Route::middleware('can:results.publish')->group(function () {
@@ -85,6 +95,16 @@ Route::prefix('v1')->group(function () {
             Route::put('events/{event}/sponsors/order', [SponsorController::class, 'reorder']);
             Route::post('events/{event}/sponsors/{sponsor}', [SponsorController::class, 'update']);
             Route::delete('events/{event}/sponsors/{sponsor}', [SponsorController::class, 'destroy']);
+                            Route::get('events/{event}/voting', [VotingController::class, 'show']);
+                Route::put('events/{event}/voting', [VotingController::class, 'update']);
+                Route::post('events/{event}/voting/open', [VotingController::class, 'open']);
+                Route::post('events/{event}/voting/close', [VotingController::class, 'close']);
+                Route::get('events/{event}/voting/codes', [VotingController::class, 'codes']);
+                Route::post('events/{event}/voting/codes', [VotingController::class, 'generateCodes']);
+                Route::post('events/{event}/voting/codes/{voterCode}/revoke', [VotingController::class, 'revokeCode']);
+                Route::get('events/{event}/voting/review', [VotingController::class, 'review']);
+                Route::post('events/{event}/voting/ballots/invalidate', [VotingController::class, 'invalidate']);
+                Route::post('events/{event}/voting/ballots/restore', [VotingController::class, 'restore']);
 
             Route::middleware('can:forms.manage')->prefix('evaluation-forms')->group(function () {
                 Route::get('/', [EvaluationFormController::class, 'index']);
@@ -113,6 +133,16 @@ Route::prefix('v1')->group(function () {
                 Route::put('events/{event}/sponsors/order', [SponsorController::class, 'reorder']);
                 Route::post('events/{event}/sponsors/{sponsor}', [SponsorController::class, 'update']);
                 Route::delete('events/{event}/sponsors/{sponsor}', [SponsorController::class, 'destroy']);
+                                Route::get('events/{event}/voting', [VotingController::class, 'show']);
+                Route::put('events/{event}/voting', [VotingController::class, 'update']);
+                Route::post('events/{event}/voting/open', [VotingController::class, 'open']);
+                Route::post('events/{event}/voting/close', [VotingController::class, 'close']);
+                Route::get('events/{event}/voting/codes', [VotingController::class, 'codes']);
+                Route::post('events/{event}/voting/codes', [VotingController::class, 'generateCodes']);
+                Route::post('events/{event}/voting/codes/{voterCode}/revoke', [VotingController::class, 'revokeCode']);
+                Route::get('events/{event}/voting/review', [VotingController::class, 'review']);
+                Route::post('events/{event}/voting/ballots/invalidate', [VotingController::class, 'invalidate']);
+                Route::post('events/{event}/voting/ballots/restore', [VotingController::class, 'restore']);
 
                 Route::get('events/{event}/participants', [ParticipantController::class, 'index']);
                 Route::post('events/{event}/participants', [ParticipantController::class, 'store']);

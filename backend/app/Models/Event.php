@@ -87,4 +87,19 @@ class Event extends Model
 
         return ['name' => $this->organization_name, 'logo_url' => $this->organizationLogoUrl()];
     }
+
+        public function voting()
+    {
+        return $this->hasOne(EventVoting::class);
+    }
+
+    public function voterCodes()
+    {
+        return $this->hasMany(VoterCode::class);
+    }
+
+    public function ballots()
+    {
+        return $this->hasMany(Ballot::class);
+    }
 }

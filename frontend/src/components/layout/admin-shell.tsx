@@ -106,6 +106,7 @@ const SEGMENTS: Record<string, MessageKey> = {
   results: "nav.results",
   reveal: 'reveal.title',
   'display-review': 'nav.display_review',
+ voting: 'events.tab_voting',
 };
 
 function Brand() {

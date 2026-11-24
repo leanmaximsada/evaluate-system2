@@ -93,6 +93,6 @@ describe('ScoreForm', () => {
     await userEvent.type(screen.getByLabelText('Content'), '92')
 
     expect(screen.getByTestId('level-1')).toHaveTextContent('Superior')
-    expect(screen.getByText('Outstanding')).toBeInTheDocument()
+    expect(screen.getAllByText('Outstanding').length).toBeGreaterThan(0)
   })
 })

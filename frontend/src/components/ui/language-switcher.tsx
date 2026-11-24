@@ -21,7 +21,9 @@ export function LanguageSwitcher() {
           lang={o.locale}
           aria-pressed={locale === o.locale}
           onClick={() => setLocale(o.locale)}
-          className={`rounded px-2 py-1 font-medium ${locale === o.locale ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+          className={`rounded px-2 py-1 font-medium ${
+            locale === o.locale ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
         >
           {o.label}
         </button>

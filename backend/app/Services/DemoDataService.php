@@ -124,6 +124,12 @@ class DemoDataService
             DB::table('result_publications')->whereIn('event_id', $eventIds)->delete();
             DB::table('event_sponsors')->whereIn('event_id', $eventIds)->delete();
             DB::table('event_judges')->whereIn('event_id', $eventIds)->delete();
+            $ballotIds = DB::table('ballots')->whereIn('event_id', $eventIds)->pluck('id')->all();
+            DB::table('ballot_items')->whereIn('ballot_id', $ballotIds)->delete();
+            DB::table('ballots')->whereIn('event_id', $eventIds)->delete();
+            DB::table('vote_email_challenges')->whereIn('event_id', $eventIds)->delete();
+            DB::table('voter_codes')->whereIn('event_id', $eventIds)->delete();
+            DB::table('event_votings')->whereIn('event_id', $eventIds)->delete();
             DB::table('participants')->whereIn('event_id', $eventIds)->delete();
             DB::table('events')->whereIn('id', $eventIds)->delete();
 

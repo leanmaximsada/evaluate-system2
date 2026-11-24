@@ -376,3 +376,75 @@ export interface LevelRef {
   name_km: string | null
   color: RubricColor
 }
+
+export type VotingMode = 'in_person' | 'online'
+export type VotingStyle = 'pick' | 'ranked' | 'stars'
+export type VotingStatus = 'not_started' | 'open' | 'closed'
+
+export interface VotingSettings {
+  enabled: boolean
+  mode: VotingMode
+  style: VotingStyle
+  max_picks: number
+  status: VotingStatus
+  public_status: VotingStatus
+  opens_at: string | null
+  closes_at: string | null
+  rules_locked: boolean
+  eligible_participants: number
+  codes: { total: number; unused: number; used: number; revoked: number }
+  ballots: { valid: number; invalid: number }
+}
+
+export interface VoterCodeItem {
+  id: number
+  label: string
+  batch: string
+  status: 'unused' | 'used' | 'revoked'
+  used_at: string | null
+}
+
+export interface GeneratedCode {
+  label: string
+  code: string
+}
+
+export interface TallyRow {
+  participant_id: number
+  number: string
+  name: string
+  team_name: string | null
+  votes: number
+  score: string | null
+  rank: number | null
+  tied: boolean
+}
+
+export interface Tally {
+  style: VotingStyle
+  summary: { valid_ballots: number; invalid_ballots: number }
+  rows: TallyRow[]
+}
+
+export interface ReviewCluster {
+  device: string
+  count: number
+  first_at: string
+  last_at: string
+  ballot_ids: number[]
+}
+
+export interface VoteReview {
+  threshold: number
+  clusters: ReviewCluster[]
+}
+
+export interface PublicVoteInfo {
+  event: { name: string; code: string }
+  mode: VotingMode
+  style: VotingStyle
+  max_picks: number
+  status: VotingStatus
+  closes_at: string | null
+  participants: { id: number; number: string; name: string; team_name: string | null }[]
+}

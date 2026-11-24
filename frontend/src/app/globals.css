@@ -77,6 +77,11 @@ html[lang='km'] body {
   --color-red-200: #6b1f1f;
   --color-red-600: #f87171;
   --color-red-700: #fca5a5;
+    /* Links and accents that use the old indigo colour */
+  --color-indigo-50: #262626;
+  --color-indigo-100: #2e2e2e;
+  --color-indigo-600: #ededed;
+  --color-indigo-700: #fafafa;
 }
 
 .dark body {
@@ -171,4 +176,11 @@ html[lang='km'] body {
 /* Kantumruy Pro has tall ascenders and stacked marks, so give Khmer a little more line height */
 :lang(km) body {
   line-height: 1.65;
+}
+
+/* Printing voting cards: only the card area is printed. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
 }

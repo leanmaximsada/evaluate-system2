@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Ballot extends Model
+{
+    public function event()
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    public function items()
+    {
+        return $this->hasMany(BallotItem::class);
+    }
+}
