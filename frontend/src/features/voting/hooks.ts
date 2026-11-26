@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getReview, getTally, getVoting, listCodes } from './api'
+import { getReview, getTally, getVoting, listCodes, listRemoved } from './api'
 
 // Every key starts with "events", so invalidating ['events'] refreshes all of them.
 export const votingKey = (eventId: number) => ['events', 'voting', eventId] as const
@@ -20,3 +20,6 @@ export const useTally = (eventId: number, enabled: boolean) =>
 
 export const useReview = (eventId: number, enabled: boolean) =>
   useQuery({ queryKey: ['events', 'voting-review', eventId], queryFn: () => getReview(eventId), enabled, refetchInterval: 30_000 })
+
+export const useRemoved = (eventId: number, enabled: boolean) =>
+  useQuery({ queryKey: ['events', 'voting-removed', eventId], queryFn: () => listRemoved(eventId), enabled })

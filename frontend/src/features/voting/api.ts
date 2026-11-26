@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { GeneratedCode, Paginated, Tally, VoteReview, VoterCodeItem, VotingMode, VotingSettings, VotingStyle } from '@/types'
+import type { GeneratedCode, Paginated, RemovedBallot, Tally, VoteReview, VoterCodeItem, VotingMode, VotingSettings, VotingStyle } from '@/types'
 
 export interface VotingInput {
   enabled: boolean
@@ -8,6 +8,17 @@ export interface VotingInput {
   max_picks: number
   opens_at: string | null
   closes_at: string | null
+  show_live_totals: boolean
+  mix_audience_percent: number
+  people_choice_top: number
+}
+
+export async function listRemoved(eventId: number): Promise<RemovedBallot[]> {
+  return (await api.get<{ data: RemovedBallot[] }>(`${base(eventId)}/removed`)).data.data
+}
+
+export async function restoreBallots(eventId: number, ballotIds: number[]): Promise<number> {
+  return (await api.post<{ data: { changed: number } }>(`${base(eventId)}/ballots/restore`, { ballot_ids: ballotIds })).data.data.changed
 }
 
 const base = (eventId: number) => `/events/${eventId}/voting`

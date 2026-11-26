@@ -37,6 +37,8 @@ class PublicResultController extends Controller
             'published_at' => $publication->published_at?->toIso8601String(),
             // The frozen snapshot: number, name, team, rank, tie flag and (if allowed) score. Nothing else.
             'reveal' => $this->reveal->publicState($publication),
+            'ranking_mix' => $meta['mix'] ?? null,
+            'audience' => $this->reveal->visibleAudience($publication),
             'rows' => $this->reveal->visibleRows($publication),
             // Name, level and logo only. Nothing else about a sponsor is public.
             'organization' => $event->publicOrganization(),

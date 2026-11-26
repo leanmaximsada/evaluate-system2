@@ -90,7 +90,7 @@ class PublicResultsTest extends TestCase
         $response = $this->getJson($this->url($event))->assertOk();
         $data = $response->json('data');
 
-        $this->assertSame(['event', 'is_final', 'organization', 'published_at', 'reveal', 'revision', 'rows', 'show_tie_indicator', 'sponsors', 'visibility'], $this->sortedKeys($data));
+               $this->assertSame(['audience', 'event', 'is_final', 'organization', 'published_at', 'ranking_mix', 'reveal', 'revision', 'rows', 'show_tie_indicator', 'sponsors', 'visibility'], $this->sortedKeys($data));
         $this->assertSame(['code', 'name', 'status', 'subtitle'], $this->sortedKeys($data['event']));
         $this->assertSame(['name', 'number', 'rank', 'score', 'team_name', 'tied'], $this->sortedKeys($data['rows'][0]));
 
@@ -98,7 +98,8 @@ class PublicResultsTest extends TestCase
         $this->assertStringNotContainsString($judges[0]->email, $body);
         $this->assertStringNotContainsString($admin->email, $body);
         $this->assertStringNotContainsString('participant_id', $body);
-    }
+        $this->assertSame(['audience', 'event', 'is_final', 'organization', 'published_at', 'ranking_mix', 'reveal', 'revision', 'rows', 'show_tie_indicator', 'sponsors', 'visibility'], $this->sortedKeys($data));
+        }
 
     public function test_rank_only_publication_hides_scores(): void
     {

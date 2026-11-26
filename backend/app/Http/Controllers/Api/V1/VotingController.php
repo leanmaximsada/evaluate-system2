@@ -106,4 +106,9 @@ class VotingController extends Controller
 
         return response()->json(['data' => ['changed' => $this->review->restore($event, $data['ballot_ids'], $request->user())]]);
     }
+
+    public function removed(Event $event): JsonResponse
+    {
+        return response()->json(['data' => $this->review->removed($event)])->header('Cache-Control', 'no-store');
+    }
 }

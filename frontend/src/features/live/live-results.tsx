@@ -13,6 +13,7 @@ import { LiveIndicator } from './live-indicator'
 import { SponsorStrip } from './sponsor-strip'
 import { useRealtimeSignal, type ConnectionState } from './use-realtime'
 import { useRevealedRows } from './use-revealed-rows'
+import { PeoplesChoice } from './peoples-choice'
 
 export interface PublicRow {
   number: string
@@ -40,8 +41,19 @@ export interface PublicResults {
   organization?: { name: string | null; logo_url: string | null } | null
   sponsors?: PublicSponsor[]
   reveal?: PublicReveal | null
+  ranking_mix?: { judges: number; audience: number } | null
+  audience?: PublicAudience | null
+  rows: PublicRow[]
+  
+}
+
+export interface PublicAudience {
+  style: 'pick' | 'ranked' | 'stars'
+  top: number
   rows: PublicRow[]
 }
+
+
 
 /** Returns null when the event has no published results (a normal state, not an error). */
 async function fetchPublicResults(code: string): Promise<PublicResults | null> {
@@ -130,6 +142,11 @@ export function LiveResults({ code, preview }: { code: string; preview?: { event
                 <span className="rounded-full bg-amber-300 px-3 py-1 font-semibold text-slate-950">
                   {data.is_final ? t('live.final') : t('live.provisional')}
                 </span>
+                                {data.ranking_mix && (
+                  <span className="rounded-full bg-white/15 px-3 py-1 text-white">
+                    {t('live.mix', { judges: data.ranking_mix.judges, audience: data.ranking_mix.audience })}
+                  </span>
+                )}
                 <span className="rounded-full bg-white/15 px-3 py-1 text-white">{t(`event.status_${data.event.status}`)}</span>
                 {data.published_at && <span className="text-white/60">{t('live.updated', { date: formatDateTime(data.published_at) })}</span>}
                 <span className="text-white/40">{t('live.checked', { time: formatDateTime(new Date(query.dataUpdatedAt)) })}</span>
@@ -215,6 +232,7 @@ export function LiveResults({ code, preview }: { code: string; preview?: { event
               })}
             </ol>
           )}
+                    {data.audience && <PeoplesChoice audience={data.audience} showTie={data.show_tie_indicator} />}
         </>
       )}
     </main>

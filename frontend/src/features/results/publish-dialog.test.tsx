@@ -42,4 +42,23 @@ describe('PublishDialog', () => {
 
     expect(onSubmit).toHaveBeenCalledWith({ visibility: 'rank_only', confirm: true, accept_incomplete: true })
   })
+
+    it("includes People's Choice by default when there are audience votes", async () => {
+    const onSubmit = setup({ audienceBallots: 5 })
+
+    await userEvent.click(screen.getByLabelText('I confirm these are the final results'))
+    await userEvent.click(screen.getByRole('button', { name: 'Publish results' }))
+
+    expect(onSubmit).toHaveBeenCalledWith({ visibility: 'rank_and_score', confirm: true, people_choice: true })
+  })
+
+  it("leaves People's Choice out when it is unticked", async () => {
+    const onSubmit = setup({ audienceBallots: 5 })
+
+    await userEvent.click(screen.getByLabelText("Include People's Choice"))
+    await userEvent.click(screen.getByLabelText('I confirm these are the final results'))
+    await userEvent.click(screen.getByRole('button', { name: 'Publish results' }))
+
+    expect(onSubmit).toHaveBeenCalledWith({ visibility: 'rank_and_score', confirm: true })
+  })
 })

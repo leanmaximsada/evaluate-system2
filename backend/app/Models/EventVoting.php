@@ -8,13 +8,19 @@ class EventVoting extends Model
 {
     protected $table = 'event_votings';
 
-    protected $attributes = ['enabled' => false, 'mode' => 'in_person', 'style' => 'pick', 'max_picks' => 1, 'status' => 'not_started'];
+    protected $attributes = [
+        'enabled' => false, 'mode' => 'in_person', 'style' => 'pick', 'max_picks' => 1, 'status' => 'not_started',
+        'show_live_totals' => false, 'mix_audience_percent' => 0, 'people_choice_top' => 3,
+    ];
 
     protected function casts(): array
     {
         return [
             'enabled' => 'boolean',
             'max_picks' => 'integer',
+            'show_live_totals' => 'boolean',
+            'mix_audience_percent' => 'integer',
+            'people_choice_top' => 'integer',
             'opens_at' => 'datetime',
             'closes_at' => 'datetime',
             'settings_locked_at' => 'datetime',
@@ -42,6 +48,12 @@ class EventVoting extends Model
         }
 
         return true;
+    }
+
+    /** Opened by an administrator and not past its closing time. It may still be waiting for its opening time. */
+    public function isRunning(): bool
+    {
+        return $this->enabled && $this->status === 'open' && $this->publicStatus() !== 'closed';
     }
 
     /** @return 'open'|'closed'|'not_started' */

@@ -208,6 +208,7 @@ export interface ResultsOverview {
   }
   publication: PublicationSummary
   rows: ResultRow[]
+  mix_audience_percent?: number
 }
 
 export interface Publication {
@@ -338,12 +339,16 @@ export interface DisplayChecks {
   has_subtitle: boolean
   is_published: boolean
   has_previous_publication: boolean
+  audience_enabled: boolean
+  audience_open: boolean
+  audience_ballots: number
 }
 
 export interface RevealStep {
   rank: number
   revealed: boolean
   rows: { number: string; name: string; team_name?: string; score?: string }[]
+  kind: 'rank' | 'people_choice'
 }
 
 export interface RevealState {
@@ -394,6 +399,9 @@ export interface VotingSettings {
   eligible_participants: number
   codes: { total: number; unused: number; used: number; revoked: number }
   ballots: { valid: number; invalid: number }
+  show_live_totals: boolean
+  mix_audience_percent: number
+  people_choice_top: number
 }
 
 export interface VoterCodeItem {
@@ -418,6 +426,7 @@ export interface TallyRow {
   score: string | null
   rank: number | null
   tied: boolean
+  percent: string | null
 }
 
 export interface Tally {
@@ -447,4 +456,13 @@ export interface PublicVoteInfo {
   status: VotingStatus
   closes_at: string | null
   participants: { id: number; number: string; name: string; team_name: string | null }[]
+totals?: { style: VotingStyle; rows: { number: string; name: string; team_name: string | null; rank: number; tied: boolean; score: string }[] } | null
+}
+
+export interface RemovedBallot {
+  id: number
+  voter_type: string
+  device: string
+  reason: string | null
+  removed_at: string | null
 }

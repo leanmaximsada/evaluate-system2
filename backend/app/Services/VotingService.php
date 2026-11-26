@@ -37,8 +37,17 @@ class VotingService
             $event = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             $voting = $this->settings($event);
 
+            $wanted = [
+                'enabled' => (bool) $data['enabled'],
+                'mode' => $data['mode'],
+                'style' => $data['style'],
+                'max_picks' => (int) $data['max_picks'],
+                'show_live_totals' => array_key_exists('show_live_totals', $data) ? (bool) $data['show_live_totals'] : (bool) $voting->show_live_totals,
+                'mix_audience_percent' => array_key_exists('mix_audience_percent', $data) ? (int) $data['mix_audience_percent'] : (int) $voting->mix_audience_percent,
+                'people_choice_top' => array_key_exists('people_choice_top', $data) ? (int) $data['people_choice_top'] : (int) $voting->people_choice_top,
+            ];
+
             if ($voting->settings_locked_at !== null) {
-                $wanted = ['enabled' => (bool) $data['enabled'], 'mode' => $data['mode'], 'style' => $data['style'], 'max_picks' => (int) $data['max_picks']];
                 foreach ($wanted as $field => $value) {
                     if ($voting->{$field} !== $value) {
                         $this->fail('voting', __('Voting rules cannot be changed after voting has opened. Only the closing time can change.'));
@@ -46,10 +55,9 @@ class VotingService
                 }
             }
 
-            $voting->enabled = (bool) $data['enabled'];
-            $voting->mode = $data['mode'];
-            $voting->style = $data['style'];
-            $voting->max_picks = (int) $data['max_picks'];
+            foreach ($wanted as $field => $value) {
+                $voting->{$field} = $value;
+            }
             $voting->opens_at = $data['opens_at'] ?? null;
             $voting->closes_at = $data['closes_at'] ?? null;
 
@@ -195,6 +203,9 @@ class VotingService
             'mode' => $voting->mode,
             'style' => $voting->style,
             'max_picks' => (int) $voting->max_picks,
+            'show_live_totals' => (bool) $voting->show_live_totals,
+            'mix_audience_percent' => (int) $voting->mix_audience_percent,
+            'people_choice_top' => (int) $voting->people_choice_top,
             'status' => $voting->status,
             'public_status' => $voting->publicStatus(),
             'opens_at' => $voting->opens_at?->toIso8601String(),

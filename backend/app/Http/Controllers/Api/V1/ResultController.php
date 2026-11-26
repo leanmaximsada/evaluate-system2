@@ -20,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Services\RubricService;
+use App\Services\DisplayRankingService;
 
 class ResultController extends Controller
 {
@@ -29,6 +30,7 @@ class ResultController extends Controller
         private readonly ResultExporter $exporter,
         private readonly AuditLogger $audit,
         private readonly RubricService $rubric,
+        private readonly DisplayRankingService $display,
     ) {}
 
     public function index(Event $event): JsonResponse
@@ -53,7 +55,8 @@ class ResultController extends Controller
                 'evaluations_submitted' => $submitted,
                 'completion_percent' => $expected > 0 ? round($submitted / $expected * 100, 1) : 0,
             ],
-            'publication' => $this->publications->summary($event, $rows),
+            'publication' => $this->publications->summary($event, $this->display->rows($event)),
+            'mix_audience_percent' => $this->display->mixPercent($event),
             'rows' => $rows,
         ]]);
     }
@@ -158,7 +161,7 @@ class ResultController extends Controller
     {
         $request->validate(['format' => ['required', 'in:csv']]);
 
-        $rows = $this->results->rows($event);
+        $rows = $this->display->rows($event);
         $publication = $this->publications->summary($event, $rows);
 
         $this->audit->log('results.exported', $event, ['event' => $event->code, 'format' => 'csv'], $request->user());

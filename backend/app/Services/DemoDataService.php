@@ -17,6 +17,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
+use App\Models\Ballot;
+use App\Models\BallotItem;
+use App\Models\EventVoting;
+use App\Models\VoterCode;
+use App\Support\VoteHash;
 
 /**
  * Builds and removes clearly marked demo data. Everything goes through the real services, so totals,
@@ -64,6 +69,7 @@ class DemoDataService
         private readonly ResultPublicationService $publications,
         private readonly SponsorService $sponsors,
         private readonly EventDisplayService $display,
+            private readonly VotingService $voting,
         private readonly AuditLogger $audit,
         private readonly RubricService $rubric,
     ) {}
@@ -250,7 +256,9 @@ class DemoDataService
             'organization_name' => 'Faculty of Engineering (demo)',
         ], $admin);
 
-        $this->publications->publish($event, ['visibility' => 'rank_and_score'], $admin);
+        $this->addAudienceVotes($event, $admin, $people);
+
+        $this->publications->publish($event, ['visibility' => 'rank_and_score', 'people_choice' => true], $admin);
     }
 
     /** In progress and partly scored: provisional results, incomplete evaluations and one draft. */
@@ -448,5 +456,48 @@ class DemoDataService
             'name' => $l[0], 'name_km' => $l[1], 'min_percent' => $l[2], 'color' => $l[3],
             'descriptions' => array_fill_keys($criterionIds, $l[4]),
         ], $levels);
+    }
+
+        /** 24 in-person ballots, already closed. Team Delta wins the audience vote, Team Alpha the judges'. */
+    private function addAudienceVotes(Event $event, User $admin, array $people): void
+    {
+        $voting = new EventVoting();
+        $voting->event_id = $event->id;
+        $voting->enabled = true;
+        $voting->mode = 'in_person';
+        $voting->style = 'pick';
+        $voting->max_picks = 1;
+        $voting->people_choice_top = 3;
+        $voting->status = 'open';
+        $voting->settings_locked_at = Carbon::now();
+        $voting->save();
+
+        $this->voting->generateCodes($event, 24, 'Demo cards', $admin);
+        $codes = VoterCode::where('event_id', $event->id)->orderBy('id')->get();
+
+        // Delta 9, Alpha 7, Beta 4, Epsilon 3, Gamma 1, Zeta 0. The numbers are indexes into $people.
+        $choices = array_merge(array_fill(0, 9, 3), array_fill(0, 7, 0), array_fill(0, 4, 1), array_fill(0, 3, 4), [2]);
+
+        foreach ($choices as $i => $index) {
+            $code = $codes[$i];
+
+            $ballot = new Ballot();
+            $ballot->event_id = $event->id;
+            $ballot->voter_type = 'code';
+            $ballot->voter_code_id = $code->id;
+            $ballot->voter_key = VoteHash::value("code:{$event->id}:{$code->id}");
+            $ballot->device_hash = VoteHash::value('demo-device-'.$i);
+            $ballot->status = 'valid';
+            $ballot->save();
+
+            BallotItem::insert([['ballot_id' => $ballot->id, 'participant_id' => $people[$index]->id, 'value' => 1]]);
+
+            $code->status = 'used';
+            $code->used_at = Carbon::now();
+            $code->save();
+        }
+
+        $voting->status = 'closed';
+        $voting->save();
     }
 }

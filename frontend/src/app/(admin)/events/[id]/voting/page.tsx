@@ -20,6 +20,7 @@ import { Alert } from '@/components/ui/alert'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ErrorState } from '@/components/ui/error-state'
 import { InlineSpinner } from '@/components/ui/spinner'
+import { RemovedPanel } from '@/features/voting/removed-panel'
 
 const statusTone = {
   not_started: 'bg-slate-100 text-slate-600 ring-slate-200',
@@ -95,6 +96,7 @@ export default function EventVotingPage() {
       {v.enabled && v.mode === 'online' && <SharePanel eventCode={event.code} />}
       {v.enabled && can('results.view') && <TallyPanel eventId={eventId} />}
       {v.enabled && v.ballots.valid > 0 && <ReviewPanel eventId={eventId} />}
+          {v.enabled && v.ballots.invalid > 0 && <RemovedPanel eventId={eventId} />}
 
       <ConfirmDialog
         open={confirm === 'open'}

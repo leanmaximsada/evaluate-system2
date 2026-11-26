@@ -8,6 +8,7 @@ export interface PublishPayload {
   confirm: true
   accept_incomplete?: boolean
   correction_reason?: string
+  people_choice?: boolean
 }
 
 export async function getResults(eventId: number): Promise<ResultsOverview> {

@@ -24,6 +24,7 @@ class EventDisplayService
         private readonly ResultService $results,
         private readonly ResultPublicationService $publications,
         private readonly SponsorService $sponsors,
+        private readonly DisplayRankingService $ranking,
     ) {}
 
     /** @param array<string, mixed> $data Only the keys that are present are changed. */
@@ -125,11 +126,12 @@ class EventDisplayService
      */
     public function preview(Event $event): array
     {
-        $rows = $this->results->rows($event);
+        $rows = $this->ranking->rows($event);
         $visibility = $event->display_visibility;
         $policy = $this->results->policyFor($event);
         $active = $this->publications->active($event);
         $sponsors = $this->sponsors->publicList($event);
+        $voting = $this->ranking->votingState($event);
 
         $registered = array_filter($rows, fn (array $r) => $r['participant_status'] === 'registered');
         $completed = $event->status === EventStatus::Completed;
@@ -143,6 +145,8 @@ class EventDisplayService
             'published_at' => $active?->published_at?->toIso8601String(),
             'organization' => $event->publicOrganization(),
             'sponsors' => $sponsors,
+            'ranking_mix' => $voting['mix'] > 0 ? ['judges' => 100 - $voting['mix'], 'audience' => $voting['mix']] : null,
+            'audience' => $this->ranking->audience($event, $visibility),
             'rows' => $this->publications->snapshotRows($rows, $visibility),
             'is_preview' => true,
             'checks' => [
@@ -155,6 +159,9 @@ class EventDisplayService
                 'has_subtitle' => $event->public_subtitle !== null,
                 'is_published' => $active !== null,
                 'has_previous_publication' => ResultPublication::where('event_id', $event->id)->exists(),
+                'audience_enabled' => $voting['enabled'],
+                'audience_open' => $voting['open'],
+                'audience_ballots' => $voting['valid_ballots'],
             ],
         ];
     }

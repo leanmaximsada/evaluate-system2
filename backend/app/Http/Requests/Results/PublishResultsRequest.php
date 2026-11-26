@@ -20,6 +20,8 @@ class PublishResultsRequest extends FormRequest
             'correction_reason' => ['nullable', 'string', 'max:2000'],
             'reveal' => ['sometimes', 'boolean'],
             'reveal_top' => ['sometimes', 'integer', 'min:1', 'max:10'],
+            'people_choice' => ['sometimes', 'boolean'],
+
         ];
     }
 }

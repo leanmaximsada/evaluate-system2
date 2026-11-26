@@ -32,6 +32,9 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
   const [mode, setMode] = useState<VotingMode>(settings.mode)
   const [style, setStyle] = useState<VotingStyle>(settings.style)
   const [maxPicks, setMaxPicks] = useState(String(settings.max_picks))
+  const [liveTotals, setLiveTotals] = useState(settings.show_live_totals)
+  const [mix, setMix] = useState(String(settings.mix_audience_percent))
+  const [top, setTop] = useState(String(settings.people_choice_top))
   const [opens, setOpens] = useState(toLocalInput(settings.opens_at))
   const [closes, setCloses] = useState(toLocalInput(settings.closes_at))
   const [error, setError] = useState<string | null>(null)
@@ -44,6 +47,9 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
     setMode(settings.mode)
     setStyle(settings.style)
     setMaxPicks(String(settings.max_picks))
+    setLiveTotals(settings.show_live_totals)
+    setMix(String(settings.mix_audience_percent))
+    setTop(String(settings.people_choice_top))
     setOpens(toLocalInput(settings.opens_at))
     setCloses(toLocalInput(settings.closes_at))
   }, [settings])
@@ -53,16 +59,24 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
 
   async function save() {
     const picks = Number(maxPicks)
+    const mixValue = Number(mix)
+    const topValue = Number(top)
     setSaved(false)
     setMessages([])
 
     if (!Number.isInteger(picks) || picks < 1 || picks > 10) return setError('voting.err_picks')
+    if (!Number.isInteger(mixValue) || mixValue < 0 || mixValue > 90) return setError('voting.err_mix')
+    if (!Number.isInteger(topValue) || topValue < 1 || topValue > 10) return setError('voting.err_top')
     if (opens && closes && new Date(closes) <= new Date(opens)) return setError('voting.err_window')
     setError(null)
 
     setBusy(true)
     try {
-      await onSave({ enabled, mode, style, max_picks: picks, opens_at: toIso(opens), closes_at: toIso(closes) })
+      await onSave({
+        enabled, mode, style, max_picks: picks,
+        show_live_totals: liveTotals, mix_audience_percent: mixValue, people_choice_top: topValue,
+        opens_at: toIso(opens), closes_at: toIso(closes),
+      })
       setSaved(true)
     } catch (e) {
       setMessages(getErrorMessages(e))
@@ -100,6 +114,14 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
       {style === 'pick' && (
         <Field label={t('voting.max_picks')} type="number" min={1} max={10} value={maxPicks} disabled={locked} onChange={(e) => { touch(); setMaxPicks(e.target.value) }} />
       )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t('voting.people_choice_top')} type="number" min={1} max={10} value={top} disabled={locked} onChange={(e) => { touch(); setTop(e.target.value) }} />
+        <Field label={t('voting.mix')} type="number" min={0} max={90} value={mix} disabled={locked} onChange={(e) => { touch(); setMix(e.target.value) }} />
+      </div>
+      <p className="text-xs text-slate-500">{t('voting.people_choice_top_hint')} {t('voting.mix_hint')}</p>
+
+      <CheckboxField label={t('voting.live_totals')} hint={t('voting.live_totals_hint')} checked={liveTotals} disabled={locked} onChange={(e) => { touch(); setLiveTotals(e.target.checked) }} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('voting.opens_at')} type="datetime-local" value={opens} onChange={(e) => { touch(); setOpens(e.target.value) }} />

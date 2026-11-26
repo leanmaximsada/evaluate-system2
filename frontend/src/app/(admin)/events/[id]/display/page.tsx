@@ -70,6 +70,12 @@ export default function DisplayReviewPage() {
     { level: checks.sponsors_count > 0 ? 'ok' : 'info', text: checks.sponsors_count > 0 ? t('display.check_sponsors_ok', { n: checks.sponsors_count }) : t('display.check_sponsors_no') },
     { level: checks.has_subtitle ? 'ok' : 'info', text: t(checks.has_subtitle ? 'display.check_subtitle_ok' : 'display.check_subtitle_no') },
     ...(checks.is_published ? [{ level: 'info' as const, text: t('display.check_published') }] : []),
+    ...(checks.audience_enabled ? [{
+      level: (checks.audience_open ? 'warn' : checks.audience_ballots > 0 ? 'ok' : 'info') as Level,
+      text: checks.audience_open ? t('display.check_audience_open')
+        : checks.audience_ballots > 0 ? t('display.check_audience_ok', { n: checks.audience_ballots })
+        : t('display.check_audience_none'),
+    }] : []),
   ] : []
 
   const canPublishNow = can('results.publish') && !!checks?.event_completed && !checks.is_published
@@ -157,6 +163,8 @@ export default function DisplayReviewPage() {
           errors={publishErrors}
           onSubmit={(payload) => publish.mutate(payload)}
           onClose={() => { setPublishOpen(false); setPublishErrors(null) }}
+                audienceBallots={checks?.audience_ballots ?? 0}
+          audienceOpen={checks?.audience_open ?? false}
         />
       )}
     </div>

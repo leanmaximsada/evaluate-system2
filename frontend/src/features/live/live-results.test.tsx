@@ -158,4 +158,21 @@ describe("LiveResults", () => {
     expect(screen.queryByText('Alice')).not.toBeInTheDocument()
     expect(screen.getByText('Cara')).toBeInTheDocument()
   })
+    
+  it("shows People's Choice as its own list with the mix of judges and audience", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        data: {
+          ...base,
+          ranking_mix: { judges: 70, audience: 30 },
+          audience: { style: 'pick', top: 3, rows: [{ number: '3', name: 'Cara', team_name: null, rank: 1, tied: false, score: '9' }] },
+        },
+      },
+    })
+    renderScreen()
+
+    expect(await screen.findByText("People's Choice")).toBeInTheDocument()
+    expect(screen.getByText('9 votes')).toBeInTheDocument()
+    expect(screen.getByText('Judges 70% · Audience 30%')).toBeInTheDocument()
+  })
 });

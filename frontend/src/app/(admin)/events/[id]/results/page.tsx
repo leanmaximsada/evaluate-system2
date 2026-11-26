@@ -115,6 +115,9 @@ export default function EventResultsPage() {
       {feedback && <Alert kind={feedback.kind}>{feedback.text}</Alert>}
       {data.is_provisional && <Alert kind="info">{t('results.provisional')}</Alert>}
       {pub.needs_republish && <Alert kind="error">{t('results.needs_republish')}</Alert>}
+      {(data.mix_audience_percent ?? 0) > 0 && (
+        <Alert kind="info">{t('results.mix_note', { judges: 100 - (data.mix_audience_percent ?? 0), audience: data.mix_audience_percent ?? 0 })}</Alert>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t('results.stat_participants')} value={summary.participants} icon={UsersThree} />

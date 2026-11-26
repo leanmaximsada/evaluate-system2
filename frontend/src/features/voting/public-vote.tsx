@@ -7,6 +7,7 @@ import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { ThemeToggle } from '@/theme/theme-toggle'
 import { getPublicVote } from './public-api'
 import { VoteForm } from './vote-form'
+import { LiveTotals } from './live-totals'
 
 export function PublicVote({ eventCode }: { eventCode: string }) {
   const { t, formatDateTime } = useI18n()
@@ -62,6 +63,7 @@ export function PublicVote({ eventCode }: { eventCode: string }) {
               </div>
             )}
             {info.status === 'open' && <VoteForm info={info} eventCode={eventCode} />}
+            {info.status === 'open' && info.totals && <LiveTotals totals={info.totals} />}
           </>
         )}
       </main>

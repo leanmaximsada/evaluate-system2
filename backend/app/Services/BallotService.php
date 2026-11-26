@@ -232,4 +232,17 @@ class BallotService
     {
         throw ValidationException::withMessages([$field => [$message]]);
     }
+
+        /** The votes taken out of the count, newest first. They can be restored. @return list<array<string, mixed>> */
+    public function removed(Event $event): array
+    {
+        return Ballot::where('event_id', $event->id)->where('status', 'invalid')->orderByDesc('id')->limit(200)->get()
+            ->map(fn (Ballot $b) => [
+                'id' => $b->id,
+                'voter_type' => $b->voter_type,
+                'device' => substr($b->device_hash, 0, 8),
+                'reason' => $b->invalid_reason,
+                'removed_at' => $b->updated_at?->toIso8601String(),
+            ])->values()->all();
+    }
 }

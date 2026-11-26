@@ -105,6 +105,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('events/{event}/voting/review', [VotingController::class, 'review']);
                 Route::post('events/{event}/voting/ballots/invalidate', [VotingController::class, 'invalidate']);
                 Route::post('events/{event}/voting/ballots/restore', [VotingController::class, 'restore']);
+                Route::get('events/{event}/voting/removed', [VotingController::class, 'removed']);
 
             Route::middleware('can:forms.manage')->prefix('evaluation-forms')->group(function () {
                 Route::get('/', [EvaluationFormController::class, 'index']);

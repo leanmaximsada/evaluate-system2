@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use App\Models\Ballot;
+use App\Models\VoterCode;
 
 class DemoDataTest extends TestCase
 {
@@ -209,5 +211,19 @@ class DemoDataTest extends TestCase
         $this->assertSame(1, preg_match('/Password: (\S+)/', Artisan::output(), $match));
 
         $this->spa()->postJson('/api/v1/auth/login', ['email' => 'demo.admin1@demo.test', 'password' => $match[1]])->assertOk();
+    }
+
+        public function test_the_completed_demo_event_includes_a_published_peoples_choice(): void
+    {
+        $this->runSeed();
+
+        $this->getJson('/api/v1/public/events/DEMO-ENG/results')->assertOk()
+            ->assertJsonPath('data.rows.0.name', 'Team Alpha')
+            ->assertJsonCount(3, 'data.audience.rows')
+            ->assertJsonPath('data.audience.rows.0.name', 'Team Delta')
+            ->assertJsonPath('data.audience.rows.0.score', '9');
+
+        $this->assertSame(24, Ballot::count());
+        $this->assertSame(24, VoterCode::where('status', 'used')->count());
     }
 }

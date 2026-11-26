@@ -99,5 +99,8 @@
     "Voting is not open, so it cannot be closed.": "ការបោះឆ្នោតមិនបានបើកទេ ដូច្នេះមិនអាចបិទបានទេ។",
     "Voting codes are only used for in-person voting. Turn on in-person audience voting first.": "លេខកូដបោះឆ្នោតប្រើសម្រាប់តែការបោះឆ្នោតនៅទីកន្លែងប៉ុណ្ណោះ។ សូមបើកការបោះឆ្នោតរបស់ទស្សនិកជននៅទីកន្លែងជាមុនសិន។",
     "An event can have at most 5000 voting codes.": "កម្មវិធីមួយអាចមានលេខកូដបោះឆ្នោតបានយ៉ាងច្រើន 5000។",
-    "A code that was already used cannot be revoked. Invalidate its vote instead.": "មិនអាចដកហូតលេខកូដដែលបានប្រើរួចហើយបានទេ។ សូមធ្វើឱ្យសន្លឹកឆ្នោតរបស់វាមិនមានសុពលភាពវិញ។"
+    "A code that was already used cannot be revoked. Invalidate its vote instead.": "មិនអាចដកហូតលេខកូដដែលបានប្រើរួចហើយបានទេ។ សូមធ្វើឱ្យសន្លឹកឆ្នោតរបស់វាមិនមានសុពលភាពវិញ។",
+        "Close audience voting before publishing results that include audience votes.": "សូមបិទការបោះឆ្នោតរបស់ទស្សនិកជនមុនពេលផ្សព្វផ្សាយលទ្ធផលដែលរួមបញ្ចូលសន្លឹកឆ្នោតរបស់ទស្សនិកជន។",
+    "There are no valid audience votes to publish.": "គ្មានសន្លឹកឆ្នោតត្រឹមត្រូវរបស់ទស្សនិកជនសម្រាប់ផ្សព្វផ្សាយទេ។",
+    "Audience voting is not turned on for this event.": "ការបោះឆ្នោតរបស់ទស្សនិកជនមិនត្រូវបានបើកសម្រាប់កម្មវិធីនេះទេ។"
 }

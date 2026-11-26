@@ -13,15 +13,21 @@ use Illuminate\Validation\ValidationException;
 /**
  * Step-by-step reveal of a published ranking. Hidden rows are removed on the server before the
  * public response is built, so nothing can be read early from the browser.
+ * When the publication includes People's Choice, that is the first step, then the places from last to first.
  */
 class RevealService
 {
     public function __construct(private readonly ResultPublicationService $publications, private readonly AuditLogger $audit) {}
 
+    public function hasAudience(ResultPublication $publication): bool
+    {
+        return ! empty($publication->snapshot['audience']['rows']);
+    }
+
     /**
-     * Hidden places, last place first. Tied rows share a step.
+     * Hidden steps in the order they are revealed. Tied rows share a step.
      *
-     * @return list<array{rank: int, rows: list<array<string, mixed>>}>
+     * @return list<array{kind: string, rank: int, rows: list<array<string, mixed>>}>
      */
     public function steps(ResultPublication $publication): array
     {
@@ -37,14 +43,19 @@ class RevealService
         krsort($groups);
 
         $steps = [];
+
+        if ($this->hasAudience($publication)) {
+            $steps[] = ['kind' => 'people_choice', 'rank' => 0, 'rows' => $publication->snapshot['audience']['rows']];
+        }
+
         foreach ($groups as $rank => $rows) {
-            $steps[] = ['rank' => (int) $rank, 'rows' => $rows];
+            $steps[] = ['kind' => 'rank', 'rank' => (int) $rank, 'rows' => $rows];
         }
 
         return $steps;
     }
 
-    /** The rows the public may see right now. Everything, unless reveal mode is on and incomplete. */
+    /** The main ranking rows the public may see right now. Everything, unless reveal mode is on and incomplete. */
     public function visibleRows(ResultPublication $publication): array
     {
         $rows = $publication->snapshot['rows'] ?? [];
@@ -55,10 +66,28 @@ class RevealService
 
         $hidden = [];
         foreach (array_slice($this->steps($publication), (int) $publication->revealed_count) as $step) {
-            $hidden[$step['rank']] = true;
+            if ($step['kind'] === 'rank') {
+                $hidden[$step['rank']] = true;
+            }
         }
 
         return array_values(array_filter($rows, fn (array $row) => ! isset($hidden[(int) $row['rank']])));
+    }
+
+    /** The People's Choice list, or null when there is none or it has not been revealed yet. */
+    public function visibleAudience(ResultPublication $publication): ?array
+    {
+        if (! $this->hasAudience($publication)) {
+            return null;
+        }
+
+        $audience = $publication->snapshot['audience'];
+
+        if (! $publication->reveal_enabled) {
+            return $audience;
+        }
+
+        return (int) $publication->revealed_count >= 1 ? $audience : null;
     }
 
     /** @return array{enabled: bool, total_steps: int, revealed_steps: int, complete: bool}|null Counts only. */
@@ -96,6 +125,7 @@ class RevealService
             'revealed_steps' => $done,
             'complete' => (bool) $publication->reveal_enabled && $done >= count($steps),
             'steps' => $publication->reveal_enabled ? array_map(fn (array $step, int $index) => [
+                'kind' => $step['kind'],
                 'rank' => $step['rank'],
                 'revealed' => $index < $done,
                 'rows' => array_map(fn (array $row) => array_filter([

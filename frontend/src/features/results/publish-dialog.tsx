@@ -11,19 +11,34 @@ import { Alert } from '@/components/ui/alert'
 import type { PublishPayload } from './api'
 
 interface Props {
-  defaultVisibility?: PublicVisibility
   open: boolean
   /** True when results were published before, so a correction reason is required. */
   hasPrevious: boolean
   incompleteCount: number
+  /** The visibility saved for the event; the dialog starts from it. */
+  defaultVisibility?: PublicVisibility
+  /** Valid audience votes. People's Choice is offered (and ticked) when there are some. */
+  audienceBallots?: number
+  /** True while audience voting is still running. Results that include audience votes cannot be published then. */
+  audienceOpen?: boolean
   loading?: boolean
   errors?: string[] | null
   onSubmit: (payload: PublishPayload) => void
   onClose: () => void
-  
 }
 
-export function PublishDialog({ open, hasPrevious, incompleteCount, loading = false, errors, onSubmit, onClose, defaultVisibility }: Props) {
+export function PublishDialog({
+  open,
+  hasPrevious,
+  incompleteCount,
+  defaultVisibility,
+  audienceBallots = 0,
+  audienceOpen = false,
+  loading = false,
+  errors,
+  onSubmit,
+  onClose,
+}: Props) {
   const { t, tx } = useI18n()
   const [visibility, setVisibility] = useState<PublicVisibility>(defaultVisibility ?? 'rank_and_score')
   const [reason, setReason] = useState('')
@@ -32,6 +47,7 @@ export function PublishDialog({ open, hasPrevious, incompleteCount, loading = fa
   const [error, setError] = useState<string | null>(null)
   const [reveal, setReveal] = useState(false)
   const [revealTop, setRevealTop] = useState('3')
+  const [peopleChoice, setPeopleChoice] = useState(audienceBallots > 0)
 
   function submit() {
     if (!confirm) return setError('results.err_confirm')
@@ -43,6 +59,7 @@ export function PublishDialog({ open, hasPrevious, incompleteCount, loading = fa
       confirm: true,
       ...(incompleteCount > 0 && accept ? { accept_incomplete: true } : {}),
       ...(reason.trim() ? { correction_reason: reason.trim() } : {}),
+      ...(peopleChoice && audienceBallots > 0 ? { people_choice: true } : {}),
       ...(reveal ? { reveal: true, reveal_top: Number(revealTop) } : {}),
     })
   }
@@ -74,12 +91,22 @@ export function PublishDialog({ open, hasPrevious, incompleteCount, loading = fa
       {incompleteCount > 0 && (
         <CheckboxField label={t('results.accept_incomplete', { n: incompleteCount })} checked={accept} onChange={(e) => setAccept(e.target.checked)} />
       )}
+
+      {audienceOpen && <Alert kind="error">{t('results.people_choice_open')}</Alert>}
+      {audienceBallots > 0 && (
+        <div className="space-y-1">
+          <CheckboxField label={t('results.people_choice')} checked={peopleChoice} onChange={(e) => setPeopleChoice(e.target.checked)} />
+          <p className="text-xs text-slate-500">{t('results.people_choice_hint')}</p>
+        </div>
+      )}
+
       <CheckboxField label={t('results.reveal_option')} hint={t('results.reveal_hint')} checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
       {reveal && (
         <SelectField label={t('results.reveal_top')} value={revealTop} onChange={(e) => setRevealTop(e.target.value)}>
           {[1, 3, 5, 10].map((n) => <option key={n} value={n}>{t('results.reveal_top_n', { n })}</option>)}
         </SelectField>
       )}
+
       <CheckboxField label={t('results.confirm_check')} checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
 
       <div className="flex justify-end gap-2 pt-2">

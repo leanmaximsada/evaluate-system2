@@ -27,6 +27,9 @@ class UpdateVotingRequest extends FormRequest
             'max_picks' => ['required', 'integer', 'between:1,10'],
             'opens_at' => ['nullable', 'date'],
             'closes_at' => $closes,
+            'show_live_totals' => ['sometimes', 'boolean'],
+            'mix_audience_percent' => ['sometimes', 'integer', 'between:0,90'],
+            'people_choice_top' => ['sometimes', 'integer', 'between:1,10'],
         ];
     }
 }

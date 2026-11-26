@@ -11,7 +11,7 @@ import { useEvent } from '@/features/events/hooks'
 import { useI18n } from '@/i18n/provider'
 import { ordinal } from '@/i18n/ordinal'
 import { getErrorMessage } from '@/lib/api'
-import type { RevealAction } from '@/types'
+import type { RevealAction, RevealStep } from '@/types'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -41,7 +41,8 @@ export default function RevealRemotePage() {
 
   const data = state.data
   const upNext = data.steps.find((step) => !step.revealed)
-  const busy = act.isPending
+  const busy = act.isPending 
+  const stepLabel = (step: RevealStep) => (step.kind === 'people_choice' ? t('reveal.step_people_choice') : ordinal(locale, step.rank))
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -69,7 +70,7 @@ export default function RevealRemotePage() {
 
             {upNext ? (
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('reveal.next_up')}: {ordinal(locale, upNext.rank)}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('reveal.next_up')}: {stepLabel(upNext)}</p>
                 <ul className="mt-2 space-y-1">
                   {upNext.rows.map((row) => (
                     <li key={row.number} className="flex items-baseline justify-between gap-3 text-lg font-semibold text-slate-900">
@@ -104,7 +105,7 @@ export default function RevealRemotePage() {
             <ol className="space-y-2">
               {data.steps.map((step) => (
                 <li key={step.rank} className="flex items-start justify-between gap-3 text-sm">
-                  <span className="font-medium text-slate-900">{ordinal(locale, step.rank)} · {step.rows.map((row) => row.name).join(', ')}</span>
+                  <span className="font-medium text-slate-900">{stepLabel(step)} · {step.rows.map((row) => row.name).join(', ')}</span>
                   <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${step.revealed ? 'bg-green-50 text-green-700 ring-green-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
                     {t(step.revealed ? 'reveal.step_revealed' : 'reveal.step_hidden')}
                   </span>
