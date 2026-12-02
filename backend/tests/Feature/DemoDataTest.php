@@ -56,7 +56,7 @@ class DemoDataTest extends TestCase
         $this->assertSame(5, User::where('email', 'like', '%@demo.test')->where('role', 'judge')->count());
 
         $events = Event::orderBy('code')->get()->keyBy('code');
-        $this->assertSame(['DEMO-ENG', 'DEMO-HACK', 'DEMO-PITCH', 'DEMO-SCI'], $events->keys()->all());
+        $this->assertSame(['DEMO-ENG', 'DEMO-HACK', 'DEMO-PITCH', 'DEMO-SCI', 'DEMO-VOTE'], $events->keys()->all());
         $this->assertSame('completed', $events['DEMO-ENG']->status->value);
         $this->assertSame('draft', $events['DEMO-HACK']->status->value);
         $this->assertSame('upcoming', $events['DEMO-PITCH']->status->value);
@@ -152,7 +152,7 @@ class DemoDataTest extends TestCase
 
         $this->assertSame(0, $this->runSeed(['--fresh' => true]));
         $this->assertSame(7, $this->demoUsers());
-        $this->assertSame(4, Event::count());
+        $this->assertSame(5, Event::count());
         $this->assertSame(2, EvaluationForm::count());
         $this->assertSame(25, DB::table('evaluations')->count());
     }
@@ -223,7 +223,28 @@ class DemoDataTest extends TestCase
             ->assertJsonPath('data.audience.rows.0.name', 'Team Delta')
             ->assertJsonPath('data.audience.rows.0.score', '9');
 
-        $this->assertSame(24, Ballot::count());
-        $this->assertSame(24, VoterCode::where('status', 'used')->count());
+        $this->assertSame(36, Ballot::count());
+        $this->assertSame(36, VoterCode::where('status', 'used')->count());
+    }
+
+        public function test_the_audience_choice_demo_is_ranked_by_votes_alone_and_open_for_voting(): void
+    {
+        $this->assertSame(0, $this->runSeed());
+        preg_match_all('/Sample voting code: ([A-Z2-9]{5}-[A-Z2-9]{5})/', Artisan::output(), $match);
+        $this->assertCount(3, $match[1]);
+
+        $this->getJson('/api/v1/public/events/DEMO-VOTE/vote')->assertOk()
+            ->assertJsonPath('data.status', 'open')->assertJsonCount(4, 'data.participants');
+
+        $sunrise = Participant::where('name', 'Entry Sunrise')->value('id');
+        $this->postJson('/api/v1/public/events/DEMO-VOTE/vote', ['code' => $match[1][0], 'items' => [['participant_id' => $sunrise]]])->assertCreated();
+
+        $admin = User::where('email', 'demo.admin1@demo.test')->firstOrFail();
+        $event = Event::where('code', 'DEMO-VOTE')->firstOrFail();
+
+        $this->spa()->actingAs($admin, 'sanctum')->getJson("/api/v1/events/{$event->id}/voting")
+            ->assertJsonPath('data.ranking_method', 'audience')->assertJsonPath('data.ballots.valid', 13)->assertJsonPath('data.codes.used', 13);
+        $this->spa()->actingAs($admin, 'sanctum')->getJson("/api/v1/events/{$event->id}/voting/tally")
+            ->assertJsonPath('data.rows.0.name', 'Entry Lotus')->assertJsonPath('data.rows.0.score', '5.00');
     }
 }

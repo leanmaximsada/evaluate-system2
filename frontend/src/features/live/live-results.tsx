@@ -142,9 +142,11 @@ export function LiveResults({ code, preview }: { code: string; preview?: { event
                 <span className="rounded-full bg-amber-300 px-3 py-1 font-semibold text-slate-950">
                   {data.is_final ? t('live.final') : t('live.provisional')}
                 </span>
-                                {data.ranking_mix && (
+                {data.ranking_mix && (
                   <span className="rounded-full bg-white/15 px-3 py-1 text-white">
-                    {t('live.mix', { judges: data.ranking_mix.judges, audience: data.ranking_mix.audience })}
+                    {data.ranking_mix.judges === 0
+                      ? t('live.audience_only')
+                      : t('live.mix', { judges: data.ranking_mix.judges, audience: data.ranking_mix.audience })}
                   </span>
                 )}
                 <span className="rounded-full bg-white/15 px-3 py-1 text-white">{t(`event.status_${data.event.status}`)}</span>

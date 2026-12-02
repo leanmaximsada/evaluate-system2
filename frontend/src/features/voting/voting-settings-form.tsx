@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { VotingMode, VotingSettings, VotingStyle } from '@/types'
+import type { RankingMethod, VotingMode, VotingSettings, VotingStyle } from '@/types'
 import { useI18n } from '@/i18n/provider'
 import type { MessageKey } from '@/i18n/messages/en'
 import { getErrorMessages } from '@/lib/api'
@@ -20,6 +20,7 @@ export const toLocalInput = (iso: string | null): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 const toIso = (value: string): string | null => (value ? new Date(value).toISOString() : null)
+const initialMix = (settings: VotingSettings) => String(settings.mix_audience_percent > 0 ? settings.mix_audience_percent : 30)
 
 interface Props {
   settings: VotingSettings
@@ -32,9 +33,10 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
   const [mode, setMode] = useState<VotingMode>(settings.mode)
   const [style, setStyle] = useState<VotingStyle>(settings.style)
   const [maxPicks, setMaxPicks] = useState(String(settings.max_picks))
-  const [liveTotals, setLiveTotals] = useState(settings.show_live_totals)
-  const [mix, setMix] = useState(String(settings.mix_audience_percent))
+  const [method, setMethod] = useState<RankingMethod>(settings.ranking_method)
+  const [mix, setMix] = useState(initialMix(settings))
   const [top, setTop] = useState(String(settings.people_choice_top))
+  const [liveTotals, setLiveTotals] = useState(settings.show_live_totals)
   const [opens, setOpens] = useState(toLocalInput(settings.opens_at))
   const [closes, setCloses] = useState(toLocalInput(settings.closes_at))
   const [error, setError] = useState<string | null>(null)
@@ -47,9 +49,10 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
     setMode(settings.mode)
     setStyle(settings.style)
     setMaxPicks(String(settings.max_picks))
-    setLiveTotals(settings.show_live_totals)
-    setMix(String(settings.mix_audience_percent))
+    setMethod(settings.ranking_method)
+    setMix(initialMix(settings))
     setTop(String(settings.people_choice_top))
+    setLiveTotals(settings.show_live_totals)
     setOpens(toLocalInput(settings.opens_at))
     setCloses(toLocalInput(settings.closes_at))
   }, [settings])
@@ -57,15 +60,19 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
   const locked = settings.rules_locked
   const touch = () => setSaved(false)
 
+  const share = Number(mix)
+  const shareOk = Number.isInteger(share) && share >= 1 && share <= 99
+  // A team with a judge score of 80 that also leads the audience vote.
+  const example = shareOk ? Math.round(((80 * (100 - share)) / 100 + share) * 100) / 100 : null
+
   async function save() {
     const picks = Number(maxPicks)
-    const mixValue = Number(mix)
     const topValue = Number(top)
     setSaved(false)
     setMessages([])
 
     if (!Number.isInteger(picks) || picks < 1 || picks > 10) return setError('voting.err_picks')
-    if (!Number.isInteger(mixValue) || mixValue < 0 || mixValue > 90) return setError('voting.err_mix')
+    if (method === 'combined' && !shareOk) return setError('voting.err_mix')
     if (!Number.isInteger(topValue) || topValue < 1 || topValue > 10) return setError('voting.err_top')
     if (opens && closes && new Date(closes) <= new Date(opens)) return setError('voting.err_window')
     setError(null)
@@ -74,7 +81,10 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
     try {
       await onSave({
         enabled, mode, style, max_picks: picks,
-        show_live_totals: liveTotals, mix_audience_percent: mixValue, people_choice_top: topValue,
+        ranking_method: method,
+        show_live_totals: liveTotals,
+        mix_audience_percent: method === 'combined' ? share : 0,
+        people_choice_top: topValue,
         opens_at: toIso(opens), closes_at: toIso(closes),
       })
       setSaved(true)
@@ -115,11 +125,30 @@ export function VotingSettingsForm({ settings, onSave }: Props) {
         <Field label={t('voting.max_picks')} type="number" min={1} max={10} value={maxPicks} disabled={locked} onChange={(e) => { touch(); setMaxPicks(e.target.value) }} />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('voting.people_choice_top')} type="number" min={1} max={10} value={top} disabled={locked} onChange={(e) => { touch(); setTop(e.target.value) }} />
-        <Field label={t('voting.mix')} type="number" min={0} max={90} value={mix} disabled={locked} onChange={(e) => { touch(); setMix(e.target.value) }} />
-      </div>
-      <p className="text-xs text-slate-500">{t('voting.people_choice_top_hint')} {t('voting.mix_hint')}</p>
+      <SelectField
+        label={t('voting.method')}
+        hint={t(`voting.method_hint_${method}` as MessageKey)}
+        value={method}
+        disabled={locked}
+        onChange={(e) => { touch(); setMethod(e.target.value as RankingMethod) }}
+      >
+        <option value="judges">{t('voting.method_judges')}</option>
+        <option value="audience">{t('voting.method_audience')}</option>
+        <option value="combined">{t('voting.method_combined')}</option>
+      </SelectField>
+
+      {method === 'audience' && <Alert kind="info">{t('voting.no_judges_note')}</Alert>}
+
+      {method === 'combined' && (
+        <div className="space-y-2">
+          <Field label={t('voting.mix')} type="number" min={1} max={99} value={mix} disabled={locked} onChange={(e) => { touch(); setMix(e.target.value) }} />
+          {example !== null && <p className="text-sm text-slate-700">{t('voting.mix_example', { score: example, judges: 100 - share, audience: share })}</p>}
+          <p className="text-xs text-slate-500">{t('voting.mix_hint')}</p>
+        </div>
+      )}
+
+      <Field label={t('voting.people_choice_top')} type="number" min={1} max={10} value={top} disabled={locked} onChange={(e) => { touch(); setTop(e.target.value) }} />
+      <p className="-mt-3 text-xs text-slate-500">{t('voting.people_choice_top_hint')}</p>
 
       <CheckboxField label={t('voting.live_totals')} hint={t('voting.live_totals_hint')} checked={liveTotals} disabled={locked} onChange={(e) => { touch(); setLiveTotals(e.target.checked) }} />
 

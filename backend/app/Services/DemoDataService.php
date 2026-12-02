@@ -194,6 +194,7 @@ class DemoDataService
         $this->buildScienceFair($admin, $quick, array_slice($judges, 0, 3));
         $this->buildPitch($admin, $weighted, array_slice($judges, 3, 2));
         $this->buildHackathon($admin);
+        $this->buildAudienceChoice($admin);
 
         $summary = [
             'accounts' => User::where('email', 'like', '%@'.self::EMAIL_DOMAIN)->count(),
@@ -499,5 +500,64 @@ class DemoDataService
 
         $voting->status = 'closed';
         $voting->save();
+    }
+
+        /** Unused sample codes of the audience demo event, shown once by demo:seed. @var list<string> */
+    public array $voteCodes = [];
+
+        /** Ranked by audience voting alone: no judges and no form. Voting is open, 12 votes are in, 28 codes are unused. */
+    private function buildAudienceChoice(User $admin): void
+    {
+        $event = $this->events->create([
+            'name' => 'Demo: Audience Choice',
+            'code' => self::EVENT_PREFIX.'VOTE',
+            'description' => 'Demo data: ranked by audience voting only, with no judges.',
+            'venue' => 'Open Square',
+            'category' => 'Demo',
+            'timezone' => self::TIMEZONE,
+            'starts_at' => Carbon::now(self::TIMEZONE)->subHour()->format('Y-m-d\TH:i'),
+            'ends_at' => Carbon::now(self::TIMEZONE)->addHours(5)->format('Y-m-d\TH:i'),
+        ], $admin);
+
+        $people = $this->addParticipants($admin, $event, 'A', [
+            ['Entry Lotus', 'Hand-painted lanterns'], ['Entry Mekong', 'River clean-up robot'],
+            ['Entry Angkor', 'Stone carving app'], ['Entry Sunrise', 'Solar street lamp'],
+        ]);
+
+        // The method must be set before the event starts, because only audience-only events can start without judges.
+        $this->voting->update($event, [
+            'enabled' => true, 'mode' => 'in_person', 'style' => 'pick', 'max_picks' => 1,
+            'ranking_method' => 'audience', 'opens_at' => null, 'closes_at' => null,
+        ], $admin);
+
+        $event = $this->start($event, $admin);
+
+        $codes = $this->voting->generateCodes($event, 40, 'Demo cards', $admin);
+        $this->voting->open($event, $admin);
+
+        // Lotus 5, Mekong 4, Angkor 2, Sunrise 1.
+        $choices = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3];
+        $used = VoterCode::where('event_id', $event->id)->orderBy('id')->limit(count($choices))->get();
+
+        foreach ($choices as $i => $index) {
+            $code = $used[$i];
+
+            $ballot = new Ballot();
+            $ballot->event_id = $event->id;
+            $ballot->voter_type = 'code';
+            $ballot->voter_code_id = $code->id;
+            $ballot->voter_key = VoteHash::value("code:{$event->id}:{$code->id}");
+            $ballot->device_hash = VoteHash::value('demo-vote-device-'.$i);
+            $ballot->status = 'valid';
+            $ballot->save();
+
+            BallotItem::insert([['ballot_id' => $ballot->id, 'participant_id' => $people[$index]->id, 'value' => 1]]);
+
+            $code->status = 'used';
+            $code->used_at = Carbon::now();
+            $code->save();
+        }
+
+        $this->voteCodes = array_map(fn (array $c) => $c['code'], array_slice($codes, -3));
     }
 }

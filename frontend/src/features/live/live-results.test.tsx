@@ -75,6 +75,14 @@ describe("LiveResults", () => {
 
     expect(await screen.findByText('Faculty of Engineering')).toBeInTheDocument()
     expect(screen.getByAltText('Faculty of Engineering')).toBeInTheDocument()
+
+      it('labels a ranking decided by the audience alone', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: { ...base, ranking_mix: { judges: 0, audience: 100 } } } })
+    renderScreen()
+
+    expect(await screen.findByText('Audience vote')).toBeInTheDocument()
+    expect(screen.queryByText(/Judges 0%/)).not.toBeInTheDocument()
+  })
   })
 
   it('marks the preview and reads the preview endpoint', async () => {

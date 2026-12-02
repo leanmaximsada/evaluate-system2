@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { GeneratedCode, Paginated, RemovedBallot, Tally, VoteReview, VoterCodeItem, VotingMode, VotingSettings, VotingStyle } from '@/types'
+import type { GeneratedCode, Paginated, RemovedBallot, Tally, VoteReview, VoterCodeItem, VotingMode, VotingSettings, VotingStyle, RankingMethod } from '@/types'
 
 export interface VotingInput {
   enabled: boolean
@@ -11,6 +11,7 @@ export interface VotingInput {
   show_live_totals: boolean
   mix_audience_percent: number
   people_choice_top: number
+  ranking_method: RankingMethod
 }
 
 export async function listRemoved(eventId: number): Promise<RemovedBallot[]> {

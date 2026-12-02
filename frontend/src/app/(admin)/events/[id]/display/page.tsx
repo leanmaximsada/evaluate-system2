@@ -65,7 +65,9 @@ export default function DisplayReviewPage() {
   const items: { level: Level; text: string }[] = checks ? [
     { level: checks.event_completed ? 'ok' : 'warn', text: t(checks.event_completed ? 'display.check_completed_ok' : 'display.check_completed_no') },
     { level: checks.ranked_participants > 0 ? 'ok' : 'warn', text: checks.ranked_participants > 0 ? t('display.check_ranked_ok', { n: checks.ranked_participants }) : t('display.check_ranked_no') },
-    { level: checks.incomplete_evaluations === 0 ? 'ok' : 'warn', text: checks.incomplete_evaluations === 0 ? t('display.check_incomplete_ok') : t('display.check_incomplete_no', { n: checks.incomplete_evaluations }) },
+    checks.ranking_method === 'audience'
+      ? { level: 'ok', text: t('display.check_audience_only') }
+      : { level: checks.incomplete_evaluations === 0 ? 'ok' : 'warn', text: checks.incomplete_evaluations === 0 ? t('display.check_incomplete_ok') : t('display.check_incomplete_no', { n: checks.incomplete_evaluations }) },
     { level: checks.has_organization ? 'ok' : 'info', text: t(checks.has_organization ? 'display.check_org_ok' : 'display.check_org_no') },
     { level: checks.sponsors_count > 0 ? 'ok' : 'info', text: checks.sponsors_count > 0 ? t('display.check_sponsors_ok', { n: checks.sponsors_count }) : t('display.check_sponsors_no') },
     { level: checks.has_subtitle ? 'ok' : 'info', text: t(checks.has_subtitle ? 'display.check_subtitle_ok' : 'display.check_subtitle_no') },

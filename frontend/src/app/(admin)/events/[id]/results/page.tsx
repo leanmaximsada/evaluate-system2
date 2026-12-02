@@ -49,6 +49,9 @@ export default function EventResultsPage() {
   useRealtimeSignal(`events.${id}.results`, 'results.updated', true, () => {
     queryClient.invalidateQueries({ queryKey: resultKeys.all })
   }, setConn)
+    useRealtimeSignal(`events.${id}.voting`, 'voting.updated', true, () => {
+    queryClient.invalidateQueries({ queryKey: resultKeys.all })
+  })
 
   const [dialog, setDialog] = useState<'publish' | 'unpublish' | null>(null)
   const [dialogErrors, setDialogErrors] = useState<string[] | null>(null)
@@ -116,7 +119,11 @@ export default function EventResultsPage() {
       {data.is_provisional && <Alert kind="info">{t('results.provisional')}</Alert>}
       {pub.needs_republish && <Alert kind="error">{t('results.needs_republish')}</Alert>}
       {(data.mix_audience_percent ?? 0) > 0 && (
-        <Alert kind="info">{t('results.mix_note', { judges: 100 - (data.mix_audience_percent ?? 0), audience: data.mix_audience_percent ?? 0 })}</Alert>
+        <Alert kind="info">
+          {data.mix_audience_percent === 100
+            ? t('results.audience_only_note')
+            : t('results.mix_note', { judges: 100 - (data.mix_audience_percent ?? 0), audience: data.mix_audience_percent ?? 0 })}
+        </Alert>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

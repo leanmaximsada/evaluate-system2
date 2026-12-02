@@ -128,7 +128,9 @@ class RankingMethodTest extends TestCase
             ->assertJsonPath('data.ranking_mix.judges', 0)->assertJsonPath('data.ranking_mix.audience', 100)
             ->assertJsonPath('data.rows.0.number', '2')->assertJsonPath('data.rows.0.rank', 1)->assertJsonPath('data.rows.0.score', '2')
             ->assertJsonPath('data.rows.1.number', '1')->assertJsonPath('data.rows.1.rank', 2)
-            ->assertJsonPath('data.checks.incomplete_evaluations', 0);
+            ->assertJsonPath('data.checks.incomplete_evaluations', 0)
+            ->assertJsonPath('data.checks.ranking_method', 'audience');
+            
 
         // Publishing needs the event completed and voting closed.
         $this->actor($admin)->postJson("{$overview}/publish", ['visibility' => 'rank_and_score', 'confirm' => true])

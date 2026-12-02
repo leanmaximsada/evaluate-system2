@@ -342,6 +342,7 @@ export interface DisplayChecks {
   audience_enabled: boolean
   audience_open: boolean
   audience_ballots: number
+  ranking_method: RankingMethod
 }
 
 export interface RevealStep {
@@ -398,10 +399,11 @@ export interface VotingSettings {
   rules_locked: boolean
   eligible_participants: number
   codes: { total: number; unused: number; used: number; revoked: number }
-  ballots: { valid: number; invalid: number }
+  ballots: { valid: number; invalid: number; last_minute: number }
   show_live_totals: boolean
   mix_audience_percent: number
   people_choice_top: number
+  ranking_method: RankingMethod
 }
 
 export interface VoterCodeItem {
@@ -466,3 +468,5 @@ export interface RemovedBallot {
   reason: string | null
   removed_at: string | null
 }
+
+export type RankingMethod = 'judges' | 'audience' | 'combined'

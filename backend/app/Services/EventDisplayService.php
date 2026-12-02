@@ -162,6 +162,7 @@ class EventDisplayService
                 'audience_enabled' => $voting['enabled'],
                 'audience_open' => $voting['open'],
                 'audience_ballots' => $voting['valid_ballots'],
+                'ranking_method' => $this->ranking->method($event),
             ],
         ];
     }

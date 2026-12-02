@@ -63,9 +63,15 @@ class SeedDemo extends Command
         if ($given === '') {
             $this->warn('This password is shown only once. Run demo:seed --fresh to get a new one.');
         }
-
         $this->newLine();
         $this->line('Public screen: '.rtrim((string) config('app.frontend_url'), '/').'/live/DEMO-ENG');
+        if ($demo->voteCodes !== []) {
+            $this->newLine();
+            $this->line('Try audience voting (event DEMO-VOTE): '.rtrim((string) config('app.frontend_url'), '/').'/vote/DEMO-VOTE');
+            foreach ($demo->voteCodes as $code) {
+                $this->line("Sample voting code: {$code}");
+            }
+        }
         $this->line('Remove everything again with: php artisan demo:reset');
 
         return self::SUCCESS;
