@@ -28,7 +28,8 @@ class UpdateVotingRequest extends FormRequest
             'opens_at' => ['nullable', 'date'],
             'closes_at' => $closes,
             'show_live_totals' => ['sometimes', 'boolean'],
-            'mix_audience_percent' => ['sometimes', 'integer', 'between:0,90'],
+            'ranking_method' => ['sometimes', Rule::in(['judges', 'audience', 'combined'])],
+            'mix_audience_percent' => ['sometimes', 'integer', 'between:0,99'],
             'people_choice_top' => ['sometimes', 'integer', 'between:1,10'],
         ];
     }

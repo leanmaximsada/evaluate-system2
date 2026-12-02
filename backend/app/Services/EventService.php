@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Models\EvaluationForm;
+use App\Models\EventVoting;
 
 class EventService
 {
@@ -80,16 +81,20 @@ class EventService
             if (! $from->canTransitionTo($to)) {
                 throw ValidationException::withMessages(['status' => [__('This status change is not allowed.')]]);
             }
-
             if ($to === EventStatus::InProgress) {
                 $activeParticipants = Participant::where('event_id', $event->id)->where('status', 'registered')->exists();
                 if (! $activeParticipants) {
                     throw ValidationException::withMessages(['status' => [__('Add at least one active participant before starting the event.')]]);
                 }
-                if (! $event->judges()->exists()) {
+
+                // An event ranked by audience voting alone needs no judges and no evaluation form.
+                $voting = EventVoting::where('event_id', $event->id)->where('enabled', true)->first();
+                $audienceOnly = $voting !== null && $voting->method() === 'audience';
+
+                if (! $audienceOnly && ! $event->judges()->exists()) {
                     throw ValidationException::withMessages(['status' => [__('Assign at least one judge before starting the event.')]]);
                 }
-                if (! $event->evaluation_form_version_id) {
+                if (! $audienceOnly && ! $event->evaluation_form_version_id) {
                     throw ValidationException::withMessages(['status' => [__('Assign an evaluation form before starting the event.')]]);
                 }
 

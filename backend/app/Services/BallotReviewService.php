@@ -7,6 +7,8 @@ use App\Models\Event;
 use App\Models\EventVoting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use App\Events\VotingUpdated;
+use App\Support\SafeBroadcast;
 
 class BallotReviewService
 {
@@ -69,6 +71,7 @@ class BallotReviewService
                 $this->audit->log($to === 'invalid' ? 'voting.ballots_invalidated' : 'voting.ballots_restored', $event, [
                     'event' => $event->code, 'count' => $count, 'reason' => $reason,
                 ], $actor);
+                SafeBroadcast::afterCommit(new VotingUpdated($event->id));
             }
 
             return $count;

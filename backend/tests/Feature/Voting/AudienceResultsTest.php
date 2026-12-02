@@ -101,7 +101,7 @@ class AudienceResultsTest extends TestCase
             ->assertJsonPath('data.mix_audience_percent', 30)
             ->assertJsonPath('data.people_choice_top', 5);
 
-        foreach ([['mix_audience_percent', 91], ['mix_audience_percent', -1], ['people_choice_top', 0], ['people_choice_top', 11], ['show_live_totals', 'maybe']] as [$field, $value]) {
+        foreach ([['mix_audience_percent', 100], ['mix_audience_percent', -1], ['people_choice_top', 0], ['people_choice_top', 11], ['show_live_totals', 'maybe']] as [$field, $value]) {
             $this->actor($admin)->putJson($url, $base + [$field => $value])->assertUnprocessable()->assertJsonValidationErrors($field);
         }
 

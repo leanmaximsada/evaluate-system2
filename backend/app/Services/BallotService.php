@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use App\Events\VotingUpdated;
+use App\Support\SafeBroadcast;
 
 /**
  * Records ballots. The server decides everything: the browser only sends a choice and a proof of identity
@@ -224,6 +226,8 @@ class BallotService
         BallotItem::insert(array_map(fn (array $item) => [
             'ballot_id' => $ballot->id, 'participant_id' => $item['participant_id'], 'value' => $item['value'],
         ], $items));
+
+        SafeBroadcast::afterCommit(new VotingUpdated($event->id));
 
         return $ballot;
     }

@@ -45,7 +45,8 @@ class ResultPublicationService
             }
 
             $voting = EventVoting::where('event_id', $event->id)->where('enabled', true)->first();
-            $mix = $voting ? (int) $voting->mix_audience_percent : 0;
+            $mix = $this->display->mixPercent($event);
+            $audienceOnly = $this->display->method($event) === 'audience';
             $withChoice = ! empty($data['people_choice']);
 
             if ($withChoice && ! $voting) {
@@ -67,7 +68,7 @@ class ResultPublicationService
                 throw ValidationException::withMessages(['results' => [__('There are no ranked participants to publish.')]]);
             }
 
-            $incomplete = count(array_filter($rows, fn (array $r) => $r['participant_status'] === 'registered' && ! $r['is_complete']));
+            $incomplete = $audienceOnly ? 0 : count(array_filter($rows, fn (array $r) => $r['participant_status'] === 'registered' && ! $r['is_complete']));
             if ($incomplete > 0 && empty($data['accept_incomplete'])) {
                 throw ValidationException::withMessages(['results' => [__(':count participants have incomplete evaluations. Review them, or confirm to publish anyway.', ['count' => $incomplete])]]);
             }
@@ -92,6 +93,7 @@ class ResultPublicationService
                     'score_precision' => $policy['score_precision'],
                     'event_name' => $event->name,
                     'event_code' => $event->code,
+                    // Audience only is judges 0 / audience 100, so the public screen can label it.
                     'mix' => $mix > 0 ? ['judges' => 100 - $mix, 'audience' => $mix] : null,
                 ],
                 'rows' => $this->snapshotRows($rows, $data['visibility']),

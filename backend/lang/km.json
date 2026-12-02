@@ -102,5 +102,7 @@
     "A code that was already used cannot be revoked. Invalidate its vote instead.": "មិនអាចដកហូតលេខកូដដែលបានប្រើរួចហើយបានទេ។ សូមធ្វើឱ្យសន្លឹកឆ្នោតរបស់វាមិនមានសុពលភាពវិញ។",
         "Close audience voting before publishing results that include audience votes.": "សូមបិទការបោះឆ្នោតរបស់ទស្សនិកជនមុនពេលផ្សព្វផ្សាយលទ្ធផលដែលរួមបញ្ចូលសន្លឹកឆ្នោតរបស់ទស្សនិកជន។",
     "There are no valid audience votes to publish.": "គ្មានសន្លឹកឆ្នោតត្រឹមត្រូវរបស់ទស្សនិកជនសម្រាប់ផ្សព្វផ្សាយទេ។",
-    "Audience voting is not turned on for this event.": "ការបោះឆ្នោតរបស់ទស្សនិកជនមិនត្រូវបានបើកសម្រាប់កម្មវិធីនេះទេ។"
+    "Audience voting is not turned on for this event.": "ការបោះឆ្នោតរបស់ទស្សនិកជនមិនត្រូវបានបើកសម្រាប់កម្មវិធីនេះទេ។",
+        "Choose an audience share from 1% to 99%.": "សូមជ្រើសរើសភាគរយរបស់ទស្សនិកជនពី 1% ដល់ 99%។",
+    "This event has no judges or evaluation form, so it can only rank by audience voting.": "កម្មវិធីនេះគ្មានអ្នកវិនិច្ឆ័យ ឬទម្រង់វាយតម្លៃទេ ដូច្នេះអាចដាក់ចំណាត់ថ្នាក់បានតែតាមការបោះឆ្នោតរបស់ទស្សនិកជនប៉ុណ្ណោះ។"
 }

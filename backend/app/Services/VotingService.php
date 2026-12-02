@@ -13,6 +13,8 @@ use App\Support\VoteHash;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Events\VotingUpdated;
+use App\Support\SafeBroadcast;
 
 class VotingService
 {
@@ -37,19 +39,50 @@ class VotingService
             $event = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             $voting = $this->settings($event);
 
+            $method = $data['ranking_method'] ?? null;
+            $mixInput = array_key_exists('mix_audience_percent', $data) ? (int) $data['mix_audience_percent'] : null;
+
+            if ($method === null) {
+                $method = ($mixInput !== null && $mixInput > 0) ? 'combined' : $voting->method();
+            }
+            $mix = $method === 'combined' ? ($mixInput ?? (int) $voting->mix_audience_percent) : 0;
+
+            if ($method === 'combined' && ($mix < 1 || $mix > 99)) {
+                $this->fail('mix_audience_percent', __('Choose an audience share from 1% to 99%.'));
+            }
+
+            // An event that started with no judges and no form can only rank by the audience.
+            if ($voting->method() === 'audience' && $method !== 'audience'
+                && in_array($event->status, [EventStatus::InProgress, EventStatus::Completed], true)
+                && (! $event->judges()->exists() || ! $event->evaluation_form_version_id)) {
+                $this->fail('voting', __('This event has no judges or evaluation form, so it can only rank by audience voting.'));
+            }
+
             $wanted = [
                 'enabled' => (bool) $data['enabled'],
                 'mode' => $data['mode'],
                 'style' => $data['style'],
                 'max_picks' => (int) $data['max_picks'],
                 'show_live_totals' => array_key_exists('show_live_totals', $data) ? (bool) $data['show_live_totals'] : (bool) $voting->show_live_totals,
-                'mix_audience_percent' => array_key_exists('mix_audience_percent', $data) ? (int) $data['mix_audience_percent'] : (int) $voting->mix_audience_percent,
+                'ranking_method' => $method,
+                'mix_audience_percent' => $mix,
                 'people_choice_top' => array_key_exists('people_choice_top', $data) ? (int) $data['people_choice_top'] : (int) $voting->people_choice_top,
             ];
 
             if ($voting->settings_locked_at !== null) {
+                $current = [
+                    'enabled' => (bool) $voting->enabled,
+                    'mode' => $voting->mode,
+                    'style' => $voting->style,
+                    'max_picks' => (int) $voting->max_picks,
+                    'show_live_totals' => (bool) $voting->show_live_totals,
+                    'ranking_method' => $voting->method(),
+                    'mix_audience_percent' => $voting->method() === 'combined' ? (int) $voting->mix_audience_percent : 0,
+                    'people_choice_top' => (int) $voting->people_choice_top,
+                ];
+
                 foreach ($wanted as $field => $value) {
-                    if ($voting->{$field} !== $value) {
+                    if ($current[$field] !== $value) {
                         $this->fail('voting', __('Voting rules cannot be changed after voting has opened. Only the closing time can change.'));
                     }
                 }
@@ -66,6 +99,7 @@ class VotingService
 
             if ($changed !== []) {
                 $this->audit->log('voting.settings_updated', $event, ['event' => $event->code, 'fields' => $changed], $actor);
+                $this->ping($event);
             }
 
             return $voting;
@@ -101,6 +135,7 @@ class VotingService
             $voting->save();
 
             $this->audit->log('voting.opened', $event, ['event' => $event->code], $actor);
+            $this->ping($event);
 
             return $voting;
         });
@@ -120,6 +155,7 @@ class VotingService
             $voting->save();
 
             $this->audit->log('voting.closed', $event, ['event' => $event->code], $actor);
+            $this->ping($event);
 
             return $voting;
         });
@@ -168,6 +204,7 @@ class VotingService
             VoterCode::insert($rows);
 
             $this->audit->log('voting.codes_generated', $event, ['event' => $event->code, 'count' => $count, 'batch' => $batch], $actor);
+            $this->ping($event);
 
             return $out;
         });
@@ -182,6 +219,7 @@ class VotingService
                 $this->fail('code', __('A code that was already used cannot be revoked. Invalidate its vote instead.'));
             }
             if ($locked->status === 'unused') {
+                $this->ping($event);
                 $locked->status = 'revoked';
                 $locked->save();
                 $this->audit->log('voting.code_revoked', $event, ['event' => $event->code, 'label' => $locked->label], $actor);
@@ -197,15 +235,17 @@ class VotingService
         $voting = $this->settings($event);
         $codes = VoterCode::where('event_id', $event->id)->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
         $ballots = Ballot::where('event_id', $event->id)->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $lastMinute = Ballot::where('event_id', $event->id)->where('status', 'valid')->where('created_at', '>=', now()->subMinute())->count();
 
         return [
             'enabled' => (bool) $voting->enabled,
             'mode' => $voting->mode,
             'style' => $voting->style,
             'max_picks' => (int) $voting->max_picks,
-            'show_live_totals' => (bool) $voting->show_live_totals,
-            'mix_audience_percent' => (int) $voting->mix_audience_percent,
+            'ranking_method' => $voting->method(),
+            'mix_audience_percent' => $voting->method() === 'combined' ? (int) $voting->mix_audience_percent : 0,
             'people_choice_top' => (int) $voting->people_choice_top,
+            'show_live_totals' => (bool) $voting->show_live_totals,
             'status' => $voting->status,
             'public_status' => $voting->publicStatus(),
             'opens_at' => $voting->opens_at?->toIso8601String(),
@@ -218,7 +258,11 @@ class VotingService
                 'used' => (int) ($codes['used'] ?? 0),
                 'revoked' => (int) ($codes['revoked'] ?? 0),
             ],
-            'ballots' => ['valid' => (int) ($ballots['valid'] ?? 0), 'invalid' => (int) ($ballots['invalid'] ?? 0)],
+            'ballots' => [
+                'valid' => (int) ($ballots['valid'] ?? 0),
+                'invalid' => (int) ($ballots['invalid'] ?? 0),
+                'last_minute' => $lastMinute,
+            ],
         ];
     }
 
@@ -235,5 +279,10 @@ class VotingService
     private function fail(string $field, string $message): never
     {
         throw ValidationException::withMessages([$field => [$message]]);
+    }
+
+        private function ping(Event $event): void
+    {
+        SafeBroadcast::afterCommit(new VotingUpdated($event->id));
     }
 }

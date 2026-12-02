@@ -6,8 +6,8 @@ use App\Models\Event;
 use App\Models\EventVoting;
 
 /**
- * The ranking people see: the judges' ranking, or the judges mixed with audience votes when the event
- * asks for it. Also builds the separate People's Choice list. Read-only: nothing is saved here.
+ * The ranking people see: the judges' ranking, the audience vote, or a mix of both, depending on the
+ * event's ranking method. Also builds the separate People's Choice list. Read-only: nothing is saved here.
  */
 class DisplayRankingService
 {
@@ -23,11 +23,27 @@ class DisplayRankingService
         return EventVoting::where('event_id', $event->id)->where('enabled', true)->first();
     }
 
-    public function mixPercent(Event $event): int
+    /** @return 'judges'|'audience'|'combined' */
+    public function method(Event $event): string
     {
         $voting = $this->voting($event);
 
-        return $voting ? (int) $voting->mix_audience_percent : 0;
+        return $voting ? $voting->method() : 'judges';
+    }
+
+    /** The audience's share of the main ranking, 0 to 100. Audience only is 100. */
+    public function mixPercent(Event $event): int
+    {
+        $voting = $this->voting($event);
+        if (! $voting) {
+            return 0;
+        }
+
+        return match ($voting->method()) {
+            'audience' => 100,
+            'combined' => (int) $voting->mix_audience_percent,
+            default => 0,
+        };
     }
 
     /** @return array{enabled: bool, open: bool, valid_ballots: int, mix: int} */
@@ -39,21 +55,25 @@ class DisplayRankingService
             'enabled' => $voting !== null,
             'open' => $voting?->isRunning() ?? false,
             'valid_ballots' => $voting ? $this->tally->validBallots($event) : 0,
-            'mix' => $voting ? (int) $voting->mix_audience_percent : 0,
+            'mix' => $this->mixPercent($event),
         ];
     }
 
     /**
-     * One row per participant, best rank first, in the shape ResultService::rows() uses. With a mix, the
-     * score is: judges x (100 - mix) / 100 + audience share x mix / 100, rounded to the event's precision.
+     * One row per participant, best rank first, in the shape ResultService::rows() uses.
+     * Combined score: judges x (100 - share) / 100 + audience share x share / 100, rounded to the event's precision.
      *
      * @return list<array<string, mixed>>
      */
     public function rows(Event $event): array
     {
         $rows = $this->results->rows($event);
-        $mix = $this->mixPercent($event);
 
+        if ($this->method($event) === 'audience') {
+            return $this->audienceRows($rows, $event);
+        }
+
+        $mix = $this->mixPercent($event);
         if ($mix === 0) {
             return $rows;
         }
@@ -96,10 +116,7 @@ class DisplayRankingService
         }
         unset($row);
 
-        usort($rows, fn (array $a, array $b) => (($a['rank'] ?? PHP_INT_MAX) <=> ($b['rank'] ?? PHP_INT_MAX))
-            ?: ($a['presentation_order'] <=> $b['presentation_order']));
-
-        return $rows;
+        return $this->sorted($rows);
     }
 
     /**
@@ -135,5 +152,39 @@ class DisplayRankingService
         }
 
         return $out === [] ? null : ['style' => $voting->style, 'top' => $top, 'rows' => $out];
+    }
+
+    /**
+     * The audience vote is the main ranking. Judge scores are kept for reference but do not count, and
+     * missing evaluations are not a problem because no judge is needed.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function audienceRows(array $rows, Event $event): array
+    {
+        $ranked = collect($this->tally->rankedRows($event) ?? [])->keyBy('number');
+
+        foreach ($rows as &$row) {
+            $placing = $row['participant_status'] === 'registered' ? $ranked->get($row['number']) : null;
+
+            $row['judge_score'] = $row['aggregate_score'];
+            $row['aggregate_score'] = $placing['score'] ?? null;
+            $row['rank'] = $placing['rank'] ?? null;
+            $row['is_tied'] = $placing['tied'] ?? false;
+            $row['is_complete'] = true;
+        }
+        unset($row);
+
+        return $this->sorted($rows);
+    }
+
+    /** @param list<array<string, mixed>> $rows @return list<array<string, mixed>> */
+    private function sorted(array $rows): array
+    {
+        usort($rows, fn (array $a, array $b) => (($a['rank'] ?? PHP_INT_MAX) <=> ($b['rank'] ?? PHP_INT_MAX))
+            ?: ($a['presentation_order'] <=> $b['presentation_order']));
+
+        return $rows;
     }
 }

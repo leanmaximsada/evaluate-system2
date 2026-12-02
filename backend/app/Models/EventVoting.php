@@ -11,6 +11,7 @@ class EventVoting extends Model
     protected $attributes = [
         'enabled' => false, 'mode' => 'in_person', 'style' => 'pick', 'max_picks' => 1, 'status' => 'not_started',
         'show_live_totals' => false, 'mix_audience_percent' => 0, 'people_choice_top' => 3,
+        'ranking_method' => 'judges',
     ];
 
     protected function casts(): array
@@ -67,5 +68,20 @@ class EventVoting extends Model
         }
 
         return 'not_started';
+    }
+
+    /** @return 'judges'|'audience'|'combined' */
+    public function method(): string
+    {
+        if ($this->ranking_method === 'audience') {
+            return 'audience';
+        }
+
+        // An audience share above zero always means "combined", even on older rows.
+        if ($this->ranking_method === 'combined' || (int) $this->mix_audience_percent > 0) {
+            return 'combined';
+        }
+
+        return 'judges';
     }
 }
