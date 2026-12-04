@@ -63,7 +63,7 @@ export function SettingsForm({ initial, onSubmit }: Props) {
 
   const zones = useMemo(() => {
     const all = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-    return Array.from(new Set(['UTC', ...all, initial.general.timezone]))
+    return Array.from(new Set(['Asia/Phnom_Penh', 'UTC', ...all, initial.general.timezone]))
   }, [initial.general.timezone])
 
   const {

@@ -48,6 +48,6 @@ describe('EventForm', () => {
     fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2026-12-01T17:00' } })
     await userEvent.click(screen.getByRole('button', { name: 'Create event' }))
 
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ code: 'SF-1', starts_at: '2026-12-01T09:00' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ code: 'SF-1', starts_at: '2026-12-01T09:00', timezone: 'Asia/Phnom_Penh' }))
   })
 })

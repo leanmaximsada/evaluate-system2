@@ -12,6 +12,8 @@ import { SelectField } from '@/components/ui/select-field'
 import { Button } from '@/components/ui/button'
 import { LinkButton } from '@/components/ui/link-button'
 import { Alert } from '@/components/ui/alert'
+/** New events start in Cambodia's timezone, not the browser's. Windows reports Asia/Bangkok for all of Indochina. */
+export const DEFAULT_TIMEZONE = 'Asia/Phnom_Penh'
 
 const schema = z
   .object({
@@ -47,11 +49,11 @@ export function EventForm({ initial, submitLabel, cancelHref, onSubmit }: Props)
   const [formError, setFormError] = useState<string | null>(null)
   const locked = initial?.is_structure_locked ?? false
 
-  const browserZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC'
   const zones = useMemo(() => {
     const all = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-    return Array.from(new Set(['UTC', ...all, browserZone, initial?.timezone ?? 'UTC']))
-  }, [browserZone, initial?.timezone])
+    // Phnom Penh is added by hand: newer browsers list only Asia/Bangkok, because the two share a zone.
+    return Array.from(new Set([DEFAULT_TIMEZONE, 'UTC', ...all, initial?.timezone ?? DEFAULT_TIMEZONE]))
+  }, [initial?.timezone])
 
   const {
     register,
@@ -66,7 +68,7 @@ export function EventForm({ initial, submitLabel, cancelHref, onSubmit }: Props)
       description: initial?.description ?? '',
       venue: initial?.venue ?? '',
       category: initial?.category ?? '',
-      timezone: initial?.timezone ?? browserZone,
+      timezone: initial?.timezone ?? DEFAULT_TIMEZONE,
       starts_at: initial?.starts_at_local ?? '',
       ends_at: initial?.ends_at_local ?? '',
     },
